@@ -236,17 +236,30 @@ namespace WorkplusBacklight
             }
         }
 
-        private static bool RunPnputil(string arguments, int timeoutMs, out int exitCode, out string output)
+        private static bool IsValidInstanceId(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId))
+                return false;
+            foreach (char c in instanceId)
+            {
+                bool ok = (c >= 'A' && c <= 'Z') ||
+                          (c >= 'a' && c <= 'z') ||
+                          (c >= '0' && c <= '9') ||
+                          c == '\\' || c == '_' || c == '&' || c == '-';
+                if (!ok)
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool RunTool(string filePath, string arguments, int timeoutMs, out int exitCode, out string output)
         {
             exitCode = -1;
             output = string.Empty;
-            string pnputilPath = Path.Combine(Environment.SystemDirectory, "pnputil.exe");
-            if (!File.Exists(pnputilPath))
-                pnputilPath = "pnputil.exe";
 
             StringBuilder errBuf = new StringBuilder();
             ProcessStartInfo psi = new ProcessStartInfo();
-            psi.FileName = pnputilPath;
+            psi.FileName = filePath;
             psi.Arguments = arguments;
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
@@ -274,7 +287,7 @@ namespace WorkplusBacklight
                 if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(); } catch { }
-                    output = string.Format("Timeout menjalankan pnputil ({0}ms).", timeoutMs);
+                    output = string.Format("Timeout menjalankan {0} ({1}ms).", Path.GetFileName(filePath), timeoutMs);
                     return false;
                 }
                 p.WaitForExit();
@@ -296,19 +309,75 @@ namespace WorkplusBacklight
             }
         }
 
+        private static bool RunPnputil(string arguments, int timeoutMs, out int exitCode, out string output)
+        {
+            string pnputilPath = Path.Combine(Environment.SystemDirectory, "pnputil.exe");
+            if (!File.Exists(pnputilPath))
+                pnputilPath = "pnputil.exe";
+            return RunTool(pnputilPath, arguments, timeoutMs, out exitCode, out output);
+        }
+
+        private static bool RunEnablePnpDevicePowerShell(string instanceId, int timeoutMs, out int exitCode, out string output)
+        {
+            string psPath = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            if (!File.Exists(psPath))
+                psPath = "powershell.exe";
+            string psCmd = "Enable-PnpDevice -InstanceId '" + instanceId + "' -Confirm:$false -ErrorAction Stop";
+            string args = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + psCmd + "\"";
+            return RunTool(psPath, args, timeoutMs, out exitCode, out output);
+        }
+
         public static bool EnablePawnIoDevice(string instanceId, int timeoutMs, out string detail, out string error)
         {
             detail = string.Empty;
             error = null;
             if (string.IsNullOrEmpty(instanceId))
                 instanceId = DEFAULT_PAWNIO_INSTANCE_ID;
+            if (!IsValidInstanceId(instanceId))
+            {
+                error = "Instance ID perangkat PawnIO tidak valid: " + instanceId;
+                return false;
+            }
 
             try
             {
                 int exitCode;
                 string output;
+                string method = "enabled_via_pnputil";
                 bool ok = RunPnputil("/enable-device \"" + instanceId + "\"", 15000, out exitCode, out output);
-                if (!ok)
+
+                if (!ok && (exitCode == 1167 || (output != null && output.IndexOf("not connected", StringComparison.OrdinalIgnoreCase) >= 0)))
+                {
+                    int scanExit;
+                    string scanOut;
+                    RunPnputil("/scan-devices", 15000, out scanExit, out scanOut);
+
+                    int psExit;
+                    string psOut;
+                    if (RunEnablePnpDevicePowerShell(instanceId, 15000, out psExit, out psOut))
+                    {
+                        ok = true;
+                        method = "enabled_after_scan_pnpdevice";
+                    }
+                    else
+                    {
+                        int retryExit;
+                        string retryOut;
+                        if (RunPnputil("/enable-device \"" + instanceId + "\"", 15000, out retryExit, out retryOut))
+                        {
+                            ok = true;
+                            method = "enabled_after_scan_pnputil";
+                        }
+                        else
+                        {
+                            error = string.Format(
+                                "pnputil /enable-device gagal (exit={0}): {1} | scan (exit={2}): {3} | Enable-PnpDevice (exit={4}): {5} | retry pnputil (exit={6}): {7}",
+                                exitCode, output, scanExit, scanOut, psExit, psOut, retryExit, retryOut);
+                            return false;
+                        }
+                    }
+                }
+                else if (!ok)
                 {
                     error = string.Format("pnputil /enable-device gagal (exit={0}): {1}", exitCode, output);
                     return false;
@@ -320,14 +389,14 @@ namespace WorkplusBacklight
                     ServiceControllerStatus svcStatus;
                     if (TryGetServiceStatus("PawnIO", out svcStatus) && svcStatus == ServiceControllerStatus.Running)
                     {
-                        detail = string.Format("enabled_via_pnputil ({0})", instanceId);
+                        detail = string.Format("{0} ({1})", method, instanceId);
                         return true;
                     }
                     Thread.Sleep(150);
                 }
 
                 string svcNote = StartServiceIfNeeded("PawnIO", 3000);
-                detail = string.Format("enabled_via_pnputil ({0}, svc={1})", instanceId, svcNote);
+                detail = string.Format("{0} ({1}, svc={2})", method, instanceId, svcNote);
                 return true;
             }
             catch (Exception ex)

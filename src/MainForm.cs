@@ -423,11 +423,13 @@ namespace WorkplusBacklight
             if (!CheckPrerequisites()) return;
             if (!ConfirmBoardIfUnexpected()) return;
 
+            bool pawnIoReady = false;
             try
             {
                 string startState, startErr;
                 if (!HardwareInfo.EnsurePawnIoReady(_info.PawnIoInstanceId, 5000, out startState, out startErr))
                     throw new InvalidOperationException("Gagal mengaktifkan PawnIO: " + (startErr ?? "alasan tidak diketahui"));
+                pawnIoReady = true;
                 AppendLog("PawnIO status: " + startState);
 
                 string modPath = PawnIoEc.FindModulePath();
@@ -449,7 +451,8 @@ namespace WorkplusBacklight
             }
             finally
             {
-                MaybeAutoStopDriver();
+                if (pawnIoReady)
+                    MaybeAutoStopDriver();
                 RefreshSystemInfo();
             }
         }
@@ -479,11 +482,13 @@ namespace WorkplusBacklight
             if (!CheckPrerequisites()) return;
             if (!ConfirmBoardIfUnexpected()) return;
 
+            bool pawnIoReady = false;
             try
             {
                 string startState, startErr;
                 if (!HardwareInfo.EnsurePawnIoReady(_info.PawnIoInstanceId, 5000, out startState, out startErr))
                     throw new InvalidOperationException("Gagal mengaktifkan PawnIO: " + (startErr ?? "alasan tidak diketahui"));
+                pawnIoReady = true;
                 AppendLog("PawnIO status: " + startState);
 
                 string modPath = PawnIoEc.FindModulePath();
@@ -556,7 +561,8 @@ namespace WorkplusBacklight
             }
             finally
             {
-                MaybeAutoStopDriver();
+                if (pawnIoReady)
+                    MaybeAutoStopDriver();
                 RefreshSystemInfo();
             }
         }

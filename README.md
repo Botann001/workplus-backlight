@@ -17,7 +17,7 @@ Pada laptop Advan Workplus (`ARN39-140H-YD`), waktu mati otomatis lampu keyboard
 - Menggunakan driver open-source bertanda tangan Microsoft **PawnIO** (`StartType = Manual`) dan modul resmi **`deps\LpcACPIEC.bin`** (`PawnIO.Modules` v0.2.12, SHA256 diverifikasi sebelum dimuat).
 - **Verifikasi sebelum menulis:** Membaca `EC 0x09` dan `EC 0x34` terlebih dahulu dan memberi peringatan jika nilai tidak cocok dengan pola IP3 xN39.
 - **Backup otomatis:** Menyimpan nilai asli ke `ec_backup.txt` sebelum perubahan pertama agar bisa dikembalikan 1 klik.
-- **Anti-cheat friendly:** Opsi **Otomatis nonaktifkan PawnIO (`pnputil`) setelah selesai** aktif secara bawaan agar perangkat PnP `ROOT\PAWNIO\0000` dinonaktifkan kembali setelah selesai baca/tulis EC (tidak aktif saat bermain game seperti Valorant). Pengaturan `EC 0x34` tetap tersimpan di chip EC sampai dilakukan *cold boot* / reset EC.
+- **Anti-cheat friendly:** Opsi **Otomatis nonaktifkan PawnIO (`pnputil`) setelah selesai** aktif secara bawaan agar perangkat PnP `ROOT\PAWNIO\0000` dinonaktifkan kembali setelah selesai baca/tulis EC (tidak aktif saat bermain game seperti Valorant/Battlefield). Jika setelah restart `pnputil /enable-device` mengembalikan `exit=1167` (`Disconnected`), aplikasi otomatis menjalankan fallback `pnputil /scan-devices` + `Enable-PnpDevice`. Pengaturan `EC 0x34` tetap tersimpan di chip EC sampai dilakukan *cold boot* / reset EC.
 - **Teruji fisik:** Berhasil pada **ADVAN 1701 (Work Plus)**, motherboard **`ARN39-140H-YD`**, BIOS **`6.03`** (`0x09=0xB8`, `0x34`: `0x00` → `0xFF`, lampu keyboard tetap menyala melewati 30 detik).
 
 ## Cara Pakai

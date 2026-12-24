@@ -124,11 +124,13 @@ namespace WorkplusBacklight
                 return 5;
             }
 
+            bool pawnIoReady = false;
             try
             {
                 string startState, startErr;
                 if (!HardwareInfo.EnsurePawnIoReady(info.PawnIoInstanceId, 5000, out startState, out startErr))
                     throw new InvalidOperationException("Gagal mengaktifkan PawnIO: " + (startErr ?? "alasan tidak diketahui"));
+                pawnIoReady = true;
                 Console.WriteLine("PawnIO status: " + startState);
                 using (PawnIoEc ec = PawnIoEc.Open(modPath, false))
                 {
@@ -194,7 +196,7 @@ namespace WorkplusBacklight
             }
             finally
             {
-                if (!keepDriver)
+                if (!keepDriver && pawnIoReady)
                 {
                     string detail, stopErr;
                     if (HardwareInfo.DisablePawnIoDevice(info.PawnIoInstanceId, 5000, out detail, out stopErr))
