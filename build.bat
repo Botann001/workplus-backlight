@@ -8,6 +8,7 @@ if not exist "%CSC%" (
 
 echo Mengompilasi WorkplusBacklight.exe ...
 "%CSC%" /nologo /target:winexe /platform:x64 /optimize+ ^
+    /win32icon:"%~dp0assets\app.ico" ^
     /out:"%~dp0WorkplusBacklight.exe" ^
     /r:System.dll ^
     /r:System.Drawing.dll ^
@@ -16,6 +17,9 @@ echo Mengompilasi WorkplusBacklight.exe ...
     /r:System.Windows.Forms.dll ^
     "%~dp0src\HardwareInfo.cs" ^
     "%~dp0src\PawnIoEc.cs" ^
+    "%~dp0src\PawnIoLpcIo.cs" ^
+    "%~dp0src\WasapiLoopback.cs" ^
+    "%~dp0src\BeatEngine.cs" ^
     "%~dp0src\MainForm.cs" ^
     "%~dp0src\Program.cs"
 

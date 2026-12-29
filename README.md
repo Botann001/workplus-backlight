@@ -36,12 +36,20 @@ Pada laptop Advan Workplus (`ARN39-140H-YD`), waktu mati otomatis lampu keyboard
      WorkplusBacklight.exe --set always
      ```
    - CLI ini juga bisa dijadwalkan di Task Scheduler (Run with highest privileges, saat logon) bila diperlukan.
+5. **Mode Beat (mengikuti beat lagu via PWM ITE IT5570) & System Tray:**
+   - Pada panel **Mode Beat**, pilih mode **Beat (fade)** atau **Pulse (bass)**, atur **Sensitivitas** dan **Min Bright**, lalu klik **Mulai Beat**. Jika aplikasi belum berjalan sebagai Admin, aplikasi otomatis membuka ulang via UAC dengan opsi yang dipilih.
+   - Saat Mode Beat berjalan, tombol Minimize (`-`) atau Close (`X`) menyembunyikan aplikasi ke **system tray** agar beat tetap aktif (ikon tray berubah hijau dengan titik status). Klik kanan ikon tray untuk **Buka**, **Berhenti Beat**, atau **Berhenti & Keluar** (selalu memulihkan `DCR1`/`GPCRA1` asli dan menonaktifkan `PawnIO`).
 
 ## Perintah CLI
 
 ```bat
 WorkplusBacklight.exe --info          # Info laptop & status driver (tanpa akses EC)
 WorkplusBacklight.exe --status        # Baca EC 0x09 & 0x34 (butuh Admin + PawnIO)
+WorkplusBacklight.exe --diag-pwm      # Diagnostik read-only EC ITE IT5570 via LpcIO.bin (tanpa tulis EC)
+WorkplusBacklight.exe --test-pwm      # Tes terkontrol PWM ~3,5 dtk & pulihkan GPCRA1/DCR1 asli
+WorkplusBacklight.exe --audio-test    # Tes WASAPI loopback & deteksi bass 5 dtk (tanpa Admin/EC)
+WorkplusBacklight.exe --beat          # Mode ikuti beat lagu (beat|pulse, Ctrl+C berhenti + restore + off PawnIO)
+WorkplusBacklight.exe --beat-gui      # Internal: buka GUI dengan opsi Mode Beat dan langsung mulai (bila Admin)
 WorkplusBacklight.exe --set always    # Set EC 0x34 = 0xFF (selalu nyala)
 WorkplusBacklight.exe --set 30s       # Set EC 0x34 = 0x00 (30 detik)
 WorkplusBacklight.exe --set 1m        # Set EC 0x34 = 0x01 (1 menit)
@@ -58,10 +66,12 @@ build.bat
 
 ## Lisensi Dependensi & Catatan Risiko
 
-- `deps\LpcACPIEC.bin` berasal dari rilis resmi `namazso/PawnIO.Modules` v0.2.12 (LGPL-2.1, lihat `deps\COPYING_PawnIO_Modules.txt`).
+- `deps\LpcACPIEC.bin` dan `deps\LpcIO.bin` berasal dari rilis resmi `namazso/PawnIO.Modules` v0.2.12 (LGPL-2.1, lihat `deps\COPYING_PawnIO_Modules.txt`).
 - Kode sumber upstream: https://github.com/namazso/PawnIO.Modules
 - Driver kernel PawnIO (rilis resmi): https://github.com/namazso/PawnIO.Setup/releases/latest
 - Referensi peta register EC IP3 `xN39`: https://github.com/xuwd1/mechrevo-wujie14-kmod
+- Referensi register PWM EC ITE IT5570E (diagnostik & Mode Beat PWM): https://github.com/joelhkbn/led-beat
 - SHA256 `deps\LpcACPIEC.bin`: `C38FD116E7AFF4D1FDB0A494E296BE0A6708E5A22FC72F14587442FB7F8F7906`.
+- SHA256 `deps\LpcIO.bin`: `B3896A1CAB0D808FCA31FE2EBCAE045D59DAC690DA87B17C858BB8DA357EB45E`.
 
 > **Peringatan:** Software ini mengakses register Embedded Controller (EC) secara langsung. Hanya diuji pada **Advan Workplus 1701 (`ARN39-140H-YD`, BIOS `6.03`)**. Gunakan atas risiko sendiri dan jangan paksa (`--force`) pada motherboard lain.
